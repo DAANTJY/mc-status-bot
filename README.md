@@ -19,6 +19,8 @@ It only watches. It cannot start, stop or change your server.
 You need Docker with Compose.
 
 ```bash
+git clone https://github.com/DAANTJY/mc-status-bot.git
+cd mc-status-bot
 cp .env.example .env
 # Open .env and fill in your Discord token, server ID, channel ID and server addresses
 docker compose up -d --build
@@ -27,6 +29,8 @@ docker compose up -d --build
 The dashboard is now available at <http://127.0.0.1:8080>.
 
 Check that it is running with `docker compose ps` (it should say *healthy*) and `docker compose logs -f bot`.
+
+To update later: `git pull && docker compose up -d --build`. Your history and the Discord status message are kept.
 
 ## Discord bot setup
 
@@ -61,3 +65,7 @@ Ideas for future versions. The bot stays read-only: no RCON, start/stop or kick/
 - [ ] Prometheus `/metrics` endpoint
 - [ ] Public status page for players
 - [ ] Push notifications via webhooks (ntfy, Pushover)
+
+## License
+
+[MIT](LICENSE)
