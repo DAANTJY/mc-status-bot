@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+secrets/
+
+# Local data
+data/
+*.sqlite3
+*.sqlite3-*
+*.db
+
+# Build output
+/mc-status-bot
+/mc-status-bot.exe
+dist/
+coverage.out
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

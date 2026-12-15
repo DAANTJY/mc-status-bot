@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>MC Status Bot</title>
+<link rel="stylesheet" href="{{.BasePath}}static/app.css?v={{.AssetVer}}">
+<script src="{{.BasePath}}static/app.js?v={{.AssetVer}}" defer></script>
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="side-brand">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div>
+    <span>MC Status<br>Bot</span>
+  </div>
+  <nav class="side-nav">
+    <a href="{{.BasePath}}"{{if eq .Page "dashboard"}} class="on" aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3V11Z"/></svg>Dashboard</a>
+    <a href="{{.BasePath}}stats"{{if eq .Page "stats"}} class="on" aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>{{t "Statistics"}}</a>
+    <a href="{{.BasePath}}activity"{{if eq .Page "activity"}} class="on" aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>{{t "Activity & logs"}}</a>
+  </nav>
+  <div class="side-bot {{if .Status.Bot.Healthy}}ok{{else}}bad{{end}}" data-bind="bot.pill">
+    <span class="dot" aria-hidden="true"></span>
+    <div><b data-bind="bot.healthy">{{if .Status.Bot.Healthy}}{{t "Bot online"}}{{else}}{{t "Bot offline"}}{{end}}</b><span class="muted">{{t "for"}} <span data-bind="bot.uptime" title="{{t "Started"}}: {{iso .Status.Bot.StartedAt}}">{{dur .Status.Bot.UptimeSeconds}}</span></span></div>
+  </div>
+</aside>
+
+<div class="content" id="top">
+<header class="top">
+  <div>
+    {{if eq .Page "stats"}}<h1>{{t "Statistics"}}</h1>
+    <p class="muted">{{t "Availability and samples, calculated from stored checks."}}</p>
+    {{else if eq .Page "activity"}}<h1>{{t "Activity & logs"}}</h1>
+    <p class="muted">{{t "Status changes, version changes and monitor errors."}}</p>
+    {{else}}<h1>Dashboard</h1>
+    <p class="muted">{{t "Overview of your Minecraft servers"}} · {{t "checked every"}} ~{{.Interval}}</p>{{end}}
+  </div>
+  <nav class="lang-switch" aria-label="{{t "Language"}}">
+    <a href="?lang=nl" hreflang="nl" lang="nl"{{if eq .Lang "nl"}} class="on" aria-current="true"{{end}}>NL</a>
+    <a href="?lang=en" hreflang="en" lang="en"{{if eq .Lang "en"}} class="on" aria-current="true"{{end}}>EN</a>
+  </nav>
+</header>
+
+<main class="grid">
+{{if eq .Page "dashboard"}}
+
+<!-- row 1: key figures -->
+<article class="card kpi">
+  <div class="kpi-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.5"/></svg>{{t "Players online"}}</div>
+  <div class="kpi-body">
+    <div class="kpi-value"><span data-bind="kpi.players">{{with .KPI.Players}}{{.}}{{else}}—{{end}}</span><span class="kpi-of" data-bind="kpi.capacity">{{with .KPI.PlayersMax}}/ {{.}}{{end}}</span><span class="delta" data-bind="kpi.delta"></span></div>
+    <div class="spark" id="spark-players" aria-hidden="true"></div>
+  </div>
+</article>
+<article class="card kpi">
+  <div class="kpi-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Uptime</div>
+  <div class="kpi-body">
+    <div><div class="kpi-value"><span data-bind="kpi.online">{{.KPI.Online}}</span><span class="kpi-of">/ {{.KPI.Total}}</span></div><div class="kpi-sub">{{t "servers online"}}</div></div>
+    <meter class="kpi-bar" data-bind="kpi.online-meter" min="0" max="{{.KPI.Total}}" low="{{.KPI.Total}}" optimum="{{.KPI.Total}}" value="{{.KPI.Online}}"></meter>
+  </div>
+</article>
+<article class="card kpi">
+  <div class="kpi-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>{{t "Response time"}}</div>
+  <div class="kpi-body">
+    <div class="kpi-value"><span data-bind="kpi.latency">{{ms .KPI.LatencyMS}}</span></div>
+    <div class="spark" id="spark-latency" aria-hidden="true"></div>
+  </div>
+</article>
+<article class="card kpi">
+  <div class="kpi-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>{{t "Availability"}}</div>
+  <div class="kpi-body">
+    <div><div class="kpi-value"><span data-bind="kpi.avail">{{pct .KPI.Avail24}}</span></div><div class="kpi-sub" data-bind="kpi.avail-range">{{t "last 24h"}}</div></div>
+    <div class="spark" id="spark-avail" aria-hidden="true"></div>
+  </div>
+</article>
+
+<!-- row 2: player activity + performance -->
+<article class="card wide">
+  <div class="card-head">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V4M19 20v-9"/></svg>{{t "Player activity"}}</h2>
+    <div class="seg" role="group" aria-label="{{t "Period"}}">
+      <button type="button" data-range="1h" aria-pressed="false">{{t "1h"}}</button>
+      <button type="button" data-range="24h" aria-pressed="true" class="on">{{t "24h"}}</button>
+      <button type="button" data-range="7d" aria-pressed="false">7d</button>
+    </div>
+  </div>
+  <div class="chart" id="chart-players" role="img" aria-label="{{t "Player activity"}}"><p class="chart-empty">{{t "Loading chart…"}}</p></div>
+</article>
+<article class="card side">
+  <div class="card-head">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>{{t "Performance"}}</h2>
+  </div>
+  <div class="gauges">
+    <div class="gauge">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><path class="g-track" pathLength="100" d="M24.64 95.36A50 50 0 1 1 95.36 95.36"/><path class="g-val" data-bind="gauge.occupancy" pathLength="100" stroke-dasharray="{{gauge .KPI.Occupancy}} 100" d="M24.64 95.36A50 50 0 1 1 95.36 95.36"/></svg>
+      <div class="g-text"><span class="muted">{{t "Occupancy"}}</span><b data-bind="gauge.occupancy-text">{{pct .KPI.Occupancy}}</b><span class="muted small" data-bind="gauge.occupancy-sub">{{with .KPI.Players}}{{.}}{{else}}0{{end}} {{t "of"}} {{with .KPI.PlayersMax}}{{.}}{{else}}—{{end}} {{t "slots"}}</span></div>
+    </div>
+    <div class="gauge">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><path class="g-track" pathLength="100" d="M24.64 95.36A50 50 0 1 1 95.36 95.36"/><path class="g-val" pathLength="100" stroke-dasharray="{{gauge .KPI.Avail7d}} 100" d="M24.64 95.36A50 50 0 1 1 95.36 95.36"/></svg>
+      <div class="g-text"><span class="muted">{{t "Availability"}}</span><b>{{pct .KPI.Avail7d}}</b><span class="muted small">{{t "last 7 days"}}</span></div>
+    </div>
+  </div>
+</article>
+
+<!-- row 3: editions + server details -->
+<article class="card half">
+  <div class="card-head">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Java &amp; Bedrock</h2>
+  </div>
+  <div class="editions">
+    {{range .Status.Servers}}
+    <div class="edition server avail-{{.Availability}}" data-edition="{{.Edition}}">
+      <span class="ed-icon" aria-hidden="true">{{if eq .Edition "java"}}<svg viewBox="0 0 24 24"><path d="M4 10h13v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-4Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 2c-.7 1 .7 2 0 3M12 2c-.7 1 .7 2 0 3"/></svg>{{else}}<svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>{{end}}</span>
+      <div class="ed-body">
+        <div class="ed-name">{{.Name}}</div>
+        <div class="ed-players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg><span data-ed="{{.Edition}}" data-field="players">{{players .}}</span></div>
+        <div class="ed-since muted small">{{t "online for"}} <span class="{{if eq .Availability "online"}}up-text{{else}}muted{{end}}" data-ed="{{.Edition}}" data-field="online_for" data-since="{{iso .StatusSince}}" data-avail="{{.Availability}}">{{if and (eq .Availability "online") .StatusSince}}{{since .StatusSince}}{{else}}—{{end}}</span></div>
+      </div>
+      <span class="badge" data-field="availability">{{availLabel .Availability}}</span>
+      <div class="names" data-ed="{{.Edition}}" data-field="names">{{if .PlayerNames}}<ul>{{range .PlayerNames}}<li>{{.}}</li>{{end}}</ul>{{end}}</div>
+    </div>
+    {{end}}
+  </div>
+  <p class="muted tiny note">{{t "Player names are a sample from the status ping; Bedrock provides no names."}}</p>
+</article>
+<article class="card half">
+  <div class="card-head">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>{{t "Server details"}}</h2>
+  </div>
+  <table class="details">
+    <thead><tr><th></th>{{range .Status.Servers}}<th>{{.Name}}</th>{{end}}</tr></thead>
+    <tbody>
+      <tr><th>{{t "Address"}}</th>{{range .Status.Servers}}<td>{{if .Address}}<span class="addr">{{.Address}}</span> <button type="button" class="copy" data-copy="{{.Address}}" title="{{t "Copy address"}}" aria-label="{{t "Copy address"}}"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>{{else}}—{{end}}</td>{{end}}</tr>
+      <tr><th>{{t "Version"}}</th>{{range .Status.Servers}}<td data-ed="{{.Edition}}" data-field="version">{{if .Version}}{{.Version}}{{else}}—{{end}}</td>{{end}}</tr>
+      <tr><th>Protocol</th>{{range .Status.Servers}}<td data-ed="{{.Edition}}" data-field="protocol">{{if .Protocol}}{{.Protocol}}{{else}}—{{end}}</td>{{end}}</tr>
+      <tr><th>{{t "Checked"}}</th>{{range .Status.Servers}}<td><time data-short data-ed="{{.Edition}}" data-field="checked_at" datetime="{{iso .CheckedAt}}">{{if .CheckedAt}}{{iso .CheckedAt}}{{else}}{{t "not yet"}}{{end}}</time></td>{{end}}</tr>
+      <tr><th>{{t "Error"}}</th>{{range .Status.Servers}}<td{{if .Error}} class="bad-text"{{end}} data-ed="{{.Edition}}" data-field="error">{{if .Error}}{{errText .Error.Category}}{{else}}—{{end}}</td>{{end}}</tr>
+    </tbody>
+  </table>
+</article>
+
+{{end}}
+
+{{if eq .Page "stats"}}
+<article class="card full">
+  <div class="card-head">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>{{t "Statistics"}}</h2>
+  </div>
+  <table class="stats" title="{{t .Stats24.Note}}">
+    <thead><tr><th></th>{{range .Stats24.Editions}}<th colspan="2">{{edName $.Names .Edition}}</th>{{end}}</tr>
+    <tr><th></th>{{range .Stats24.Editions}}<th>{{t "24h"}}</th><th>7d</th>{{end}}</tr></thead>
+    <tbody>
+      <tr><th>{{t "Availability"}}</th>{{range $i, $s := .Stats24.Editions}}<td>{{pct $s.AvailabilityPct}}</td><td>{{pct (index $.Stats7d.Editions $i).AvailabilityPct}}</td>{{end}}</tr>
+      <tr><th>{{t "Transitions"}}</th>{{range $i, $s := .Stats24.Editions}}<td>{{if $s.SufficientData}}{{$s.Transitions}}{{else}}—{{end}}</td><td>{{with index $.Stats7d.Editions $i}}{{if .SufficientData}}{{.Transitions}}{{else}}—{{end}}{{end}}</td>{{end}}</tr>
+      <tr><th>{{t "Avg. latency"}}</th>{{range $i, $s := .Stats24.Editions}}<td>{{ms $s.AvgLatencyMS}}</td><td>{{ms (index $.Stats7d.Editions $i).AvgLatencyMS}}</td>{{end}}</tr>
+      <tr><th>{{t "Longest uptime"}}</th>{{range $i, $s := .Stats24.Editions}}<td>{{dur $s.LongestUptimeSecond}}</td><td>{{dur (index $.Stats7d.Editions $i).LongestUptimeSecond}}</td>{{end}}</tr>
+      <tr><th>{{t "Samples"}}</th>{{range $i, $s := .Stats24.Editions}}<td>{{$s.Samples}}</td><td>{{(index $.Stats7d.Editions $i).Samples}}</td>{{end}}</tr>
+    </tbody>
+  </table>
+</article>
+<!-- uptime history -->
+<article class="card full">
+  <div class="card-head">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{t "Uptime history"}}</h2>
+    <div class="seg" role="group" aria-label="{{t "Period"}}">
+      <button type="button" data-range="1h" aria-pressed="false">{{t "1h"}}</button>
+      <button type="button" data-range="24h" aria-pressed="true" class="on">{{t "24h"}}</button>
+      <button type="button" data-range="7d" aria-pressed="false">7d</button>
+    </div>
+  </div>
+  <ul class="strips">
+    {{range .Status.Servers}}<li><span class="strip-name">{{.Name}}</span><div class="strip" data-ed="{{.Edition}}" data-field="strip"></div></li>{{end}}
+  </ul>
+  <ul class="legend">
+    <li><span class="sw up"></span>{{t "Online"}}</li><li><span class="sw partial"></span>{{t "Partial"}}</li><li><span class="sw down"></span>{{t "Offline"}}</li><li><span class="sw none"></span>{{t "No data"}}</li>
+  </ul>
+</article>
+{{end}}
+
+{{if eq .Page "activity"}}
+<article class="card half">
+  <div class="card-head">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>{{t "Recent activity"}}</h2>
+  </div>
+  {{if .Activity}}<ol class="timeline">{{range .Activity}}
+    <li class="ev-{{.Kind}}"><span class="dot" aria-hidden="true"></span><time class="t" data-short datetime="{{iso .CreatedAt}}">{{iso .CreatedAt}}</time><span><strong>{{edName $.Names .Edition}}</strong> <span class="ev-label">{{eventLabel .Kind}}</span>{{if eq .Kind "version_changed"}} <span class="muted">{{index .Details "old"}} → {{index .Details "new"}}</span>{{end}}</span></li>
+  {{end}}</ol>{{else}}<p class="empty">{{t "No events yet."}}</p>{{end}}
+</article>
+<article class="card half">
+  <div class="card-head">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>{{t "Recent errors"}}</h2>
+  </div>
+  {{if .Errors}}<ol class="timeline">{{range .Errors}}
+    <li class="ev-error"><span class="dot" aria-hidden="true"></span><time class="t" data-short datetime="{{iso .At}}">{{iso .At}}</time><span><strong>{{edName $.Names .Edition}}</strong> {{errText .Category}}</span></li>
+  {{end}}</ol>{{else}}<p class="empty">{{t "No errors recorded."}}</p>{{end}}
+</article>
+
+{{end}}
+
+</main>
+<footer class="muted tiny">
+  <span>Discord: <b>{{with .Status.Bot.Discord}}<span data-bind="bot.discord">{{if .Connected}}{{t "connected"}}{{else}}{{t "not connected"}}{{end}}</span>{{else}}{{t "unknown"}}{{end}}</b></span>
+  <span>{{t "Version"}} <b>{{.Status.Bot.Version}} · {{.Status.Bot.GoVersion}}</b></span>
+  <span>{{t "Memory"}} <b><span data-bind="sys.heap">{{bytes .Status.System.HeapAllocBytes}}</span> · <span data-bind="sys.goroutines">{{.Status.System.Goroutines}}</span> goroutines</b></span>
+  <span>Database <b data-bind="sys.db">{{bytes .Status.System.DBSizeBytes}}</b></span>
+  <span>{{t "Read-only dashboard: nothing on this page can change the bot or the servers."}}</span>
+</footer>
+</div>
+</div>
+<div class="tooltip" id="tooltip" role="status" hidden></div>
+</body>
+</html>

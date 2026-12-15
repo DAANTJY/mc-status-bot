@@ -1,0 +1,66 @@
+name: mc-status-bot
+
+services:
+  bot:
+    build:
+      context: .
+      target: runtime
+      args:
+        VERSION: "1.0.0"
+    image: mc-status-bot:1.0.0
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Inside the container the web UI must listen on all container interfaces so the
+      # localhost-only port mapping below can reach it. It is NOT exposed beyond 127.0.0.1.
+      WEB_LISTEN_ADDRESS: 0.0.0.0:8080
+      DATABASE_PATH: /data/mc-status-bot.sqlite3
+      HEALTH_FILE: /tmp/mc-status-bot-health.json
+    user: "65532:65532"
+    read_only: true
+    privileged: false
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777
+    volumes:
+      - data:/data
+    # Web UI on the host's loopback only. Remove this block entirely if WEB_ENABLED=false.
+    # Behind a reverse proxy in another container: delete `ports` and put both on a shared network.
+    ports:
+      - "127.0.0.1:8080:8080"
+    # Lets JAVA_HOST/BEDROCK_HOST=host.docker.internal reach the Docker host on Linux too.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - bot
+    cpus: 0.5
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64
+    ulimits:
+      nofile:
+        soft: 1024
+        hard: 2048
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/mc-status-bot", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_signal: SIGTERM
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  bot:
+    driver: bridge
+
+volumes:
+  data:

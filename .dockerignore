@@ -1,0 +1,19 @@
+# Secrets and local state never enter the build context (or any image layer)
+.env
+.env.*
+!.env.example
+secrets/
+data/
+*.sqlite3
+*.sqlite3-*
+*.db
+
+# VCS / tooling / local builds
+.git
+.idea/
+.vscode/
+*.log
+mc-status-bot
+mc-status-bot.exe
+dist/
+coverage.out
