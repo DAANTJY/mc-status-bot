@@ -46,3 +46,18 @@ Check that it is running with `docker compose ps` (it should say *healthy*) and 
 
 - [docs/configuration.md](docs/configuration.md): every setting.
 - [docs/guide.md](docs/guide.md): dashboard login, reverse proxy and HTTPS, security, backups, troubleshooting and development.
+
+## Roadmap
+
+Ideas for future versions. The bot stays read-only: no RCON, start/stop or kick/ban.
+
+- [ ] Monitor more than one Java and Bedrock server
+- [ ] Daily or weekly summary in Discord (uptime, peak players, outages)
+- [ ] Mention a chosen role when a server goes offline
+- [ ] Optional join/leave messages (Java Query, off by default)
+- [ ] Alert on high ping that lasts several minutes
+- [ ] Player chart in Discord with `/stats`
+- [ ] Planned maintenance windows without offline alerts
+- [ ] Prometheus `/metrics` endpoint
+- [ ] Public status page for players
+- [ ] Push notifications via webhooks (ntfy, Pushover)
