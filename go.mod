@@ -4,8 +4,8 @@ go 1.27.3
 
 require (
 	github.com/bwmarrin/discordgo v0.29.0
-	github.com/mcstatus-io/mcutil/v4 v4.3.2
-	golang.org/x/crypto v0.61.0
+	github.com/mcstatus-io/mcutil/v4 v4.4.0
+	golang.org/x/crypto v0.62.0
 	modernc.org/sqlite v1.64.0
 )
 
